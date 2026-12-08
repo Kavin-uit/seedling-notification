@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import type { NotificationScenario, ScenarioStatus, ProductionNotification } from './types/notification'
+import { parseStatuses } from './types/notification'
 import { JiraNavbar } from './components/jira/JiraNavbar'
 import type { EngineCategoryFilter, EngineMenuItem, ActiveDashboardView } from './components/jira/JiraNavbar'
 import { JiraTable } from './components/jira/JiraTable'
@@ -191,7 +192,6 @@ function NotificationApp() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-
   // Reset all filters (engine, status, search) to show all records and clear storage
   const handleResetAllFilters = () => {
     setSelectedEngine('ALL')
@@ -327,22 +327,19 @@ function NotificationApp() {
     })
   }, [dbEngines, scenarios, productionNotifications])
 
-  // Scenarios marked READY FOR PRODUCTION live in their own tab, not in the main Scenarios tab
+  // The Scenarios tab always lists every notification. READY FOR PRODUCTION ones are also listed
+  // in the Ready for Production tab (a copy of the view, they are not moved out of Scenarios).
   const readyScenarios = useMemo(
     () => scenarios.filter((s) => isScenarioReadyForProduction(s) && !isScenarioHidden(s)),
     [scenarios]
   )
-  const scenariosTabPool = useMemo(
-    () => scenarios.filter((s) => !isScenarioReadyForProduction(s)),
-    [scenarios]
-  )
   // Pool shown in the table for the current view
-  const tablePool = activeView === 'ready' ? readyScenarios : scenariosTabPool
+  const tablePool = activeView === 'ready' ? readyScenarios : scenarios
 
   // Count hidden scenarios
   const hiddenCount = useMemo(() => {
-    return scenariosTabPool.filter(isScenarioHidden).length
-  }, [scenariosTabPool])
+    return scenarios.filter(isScenarioHidden).length
+  }, [scenarios])
 
   // Count per engine category dynamically (excluding HIDE scenarios)
   const engineCounts = useMemo(() => {
@@ -453,6 +450,11 @@ function NotificationApp() {
   }
 
   // Quick status update (persisted with version history)
+  // Scenario ids that already have a copy in the In Production tab
+  const productionScenarioIds = useMemo(() => {
+    return new Set(productionNotifications.map((p) => p.originalScenarioId || p.id))
+  }, [productionNotifications])
+
   const handleUpdateStatus = (id: string, newStatus: ScenarioStatus) => {
     const target = scenarios.find((s) => s.id === id)
     if (!target) return
@@ -470,11 +472,12 @@ function NotificationApp() {
     scenariosApi.updateScenario(recorded).catch((err) => {
       console.error('Failed to persist status change:', err)
     })
-    const isProdStage = (st: string) => st === 'READY FOR PRODUCTION' || st === 'IN PRODUCTION'
-    if (isProdStage(newStatus)) {
-      showToast(`"${target.governanceEvent || target.key}" moved to Ready for Production`)
-    } else if (isProdStage(target.status)) {
-      showToast(`"${target.governanceEvent || target.key}" moved back to Scenarios`)
+    const hasStatus = (statusStr: string, st: string) => parseStatuses(statusStr).includes(st)
+    if (hasStatus(newStatus, 'IN PRODUCTION') && !hasStatus(target.status, 'IN PRODUCTION')) {
+      // Same as the + clone button: the notification stays in Scenarios and is copied to In Production
+      if (!productionScenarioIds.has(id)) handleCloneToProduction(recorded)
+    } else if (hasStatus(newStatus, 'READY FOR PRODUCTION') && !hasStatus(target.status, 'READY FOR PRODUCTION')) {
+      showToast(`"${target.governanceEvent || target.key}" added to Ready for Production`)
     } else if (newStatus === 'HIDE') {
       showToast(`"${target.governanceEvent || target.key}" moved to Hidden Notifications`)
     } else if (target.status === 'HIDE') {
@@ -580,10 +583,6 @@ function NotificationApp() {
     },
     []
   )
-
-  const productionScenarioIds = useMemo(() => {
-    return new Set(productionNotifications.map((p) => p.originalScenarioId || p.id))
-  }, [productionNotifications])
 
   // Filter scenarios for export and metrics according to active engine filter, status filter, and global search
   const exportTargetScenarios = useMemo(() => {
@@ -707,7 +706,7 @@ function NotificationApp() {
         engineCounts={engineCounts}
         govCount={engineCounts['Governance'] || 0}
         contribCount={engineCounts['Contribution'] || 0}
-        totalRows={scenariosTabPool.length - hiddenCount}
+        totalRows={scenarios.length - hiddenCount}
         readyCount={readyScenarios.length}
         hiddenCount={hiddenCount}
         ruleBookCount={ALL_NOTIFICATION_RULES.length}

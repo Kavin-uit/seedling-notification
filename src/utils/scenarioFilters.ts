@@ -37,7 +37,7 @@ export function isScenarioHidden(s: NotificationScenario): boolean {
 }
 
 export function isScenarioReadyForProduction(s: NotificationScenario): boolean {
-  return parseStatuses(s.status).some((st) => ['READY FOR PRODUCTION', 'IN PRODUCTION'].includes(st.trim().toUpperCase()))
+  return parseStatuses(s.status).some((st) => st.trim().toUpperCase() === 'READY FOR PRODUCTION')
 }
 
 /**
