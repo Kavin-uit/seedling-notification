@@ -1018,6 +1018,8 @@ export const JiraTable: React.FC<JiraTableProps> = ({
     const base: ScenarioStatus[] = [
       'TO DO',
       'TESTED',
+      'READY FOR PRODUCTION',
+      'IN PRODUCTION',
       'NOT WORKING',
       'IN-APP NAVIGATION NOT WORKING',
       'PUSH NOTIFICATION NOT WORKING',
@@ -1049,6 +1051,8 @@ export const JiraTable: React.FC<JiraTableProps> = ({
       let dotColor = 'bg-[#BF2600]'
       const clean = st.toUpperCase()
       if (clean === 'TO DO' || clean.includes('TODO')) dotColor = 'bg-[#42526E]'
+      else if (clean === 'READY FOR PRODUCTION') dotColor = 'bg-[#0052CC]'
+      else if (clean === 'IN PRODUCTION') dotColor = 'bg-[#00875A]'
       else if (clean === 'TESTED' || clean.includes('PASS')) dotColor = 'bg-[#00875A]'
       else if (clean.includes('NAV')) dotColor = 'bg-[#FF8B00]'
       else if (clean.includes('PUSH')) dotColor = 'bg-[#FF5630]'

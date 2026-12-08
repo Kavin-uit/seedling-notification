@@ -36,6 +36,10 @@ export function isScenarioHidden(s: NotificationScenario): boolean {
   )
 }
 
+export function isScenarioReadyForProduction(s: NotificationScenario): boolean {
+  return parseStatuses(s.status).some((st) => ['READY FOR PRODUCTION', 'IN PRODUCTION'].includes(st.trim().toUpperCase()))
+}
+
 /**
  * Filter scenarios matching the active engine category, status filter, and global search query.
  * Matches the exact filtering logic displayed in JiraTable and used for Excel export.

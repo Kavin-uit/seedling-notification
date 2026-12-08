@@ -80,6 +80,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ env }) => {
       CREATE INDEX IF NOT EXISTS idx_production_engine ON production_notifications(engine_category);
       CREATE INDEX IF NOT EXISTS idx_production_status ON production_notifications(status);
       CREATE INDEX IF NOT EXISTS idx_production_orig_scen ON production_notifications(original_scenario_id);
+
+      CREATE TABLE IF NOT EXISTS test_cases (id TEXT PRIMARY KEY, scenario_id TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'General', title TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0, result TEXT NOT NULL DEFAULT 'NOT_RUN' CHECK (result IN ('NOT_RUN', 'PASSED', 'FAILED')), executed_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS idx_test_cases_scenario ON test_cases(scenario_id, position);
+      CREATE TABLE IF NOT EXISTS test_case_sets (scenario_id TEXT PRIMARY KEY, seeded_at TEXT NOT NULL);
     `)
 
     try {

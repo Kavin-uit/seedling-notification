@@ -15,6 +15,8 @@ interface EngineBadgeProps {
 
 const statusOptions: { status: ScenarioStatus; bg: string; text: string }[] = [
   { status: 'TO DO', bg: 'bg-[#DFE1E6]', text: 'text-[#42526E]' },
+  { status: 'READY FOR PRODUCTION', bg: 'bg-[#DEEBFF]', text: 'text-[#0747A6]' },
+  { status: 'IN PRODUCTION', bg: 'bg-[#E3FCEF]', text: 'text-[#006644]' },
   { status: 'TESTED', bg: 'bg-[#E3FCEF]', text: 'text-[#006644]' },
   { status: 'NOT WORKING', bg: 'bg-[#FFEBE6]', text: 'text-[#BF2600]' },
   { status: 'IN-APP NAVIGATION NOT WORKING', bg: 'bg-[#FFF0B3]', text: 'text-[#172B4D]' },

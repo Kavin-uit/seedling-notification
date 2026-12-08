@@ -4,6 +4,9 @@ import type { ScenarioStatus } from '../../types/notification'
 import { parseStatuses, serializeStatuses } from '../../types/notification'
 import { ChevronDown, CheckCircle2, AlertCircle, Clock, Check, X, EyeOff } from 'lucide-react'
 
+/** Shown in their own section of the status picker. */
+const PRODUCTION_STATUSES: ScenarioStatus[] = ['READY FOR PRODUCTION', 'IN PRODUCTION']
+
 interface JiraStatusBadgeProps {
   status: ScenarioStatus
   onChange?: (newStatus: ScenarioStatus) => void
@@ -11,6 +14,10 @@ interface JiraStatusBadgeProps {
   onOpenLog?: () => void
   interactive?: boolean
   size?: 'sm' | 'md'
+  /** Hide READY FOR PRODUCTION / IN PRODUCTION from the trigger (shown elsewhere as a letter badge) */
+  hideProductionBadge?: boolean
+  /** Let multiple status badges wrap onto new lines instead of being clipped */
+  wrap?: boolean
 }
 
 const statusConfig: Record<
@@ -29,6 +36,20 @@ const statusConfig: Record<
     text: 'text-[#006644]',
     border: 'border-transparent',
     label: 'TESTED',
+    icon: <CheckCircle2 className="w-3 h-3 text-[#006644]" />,
+  },
+  'READY FOR PRODUCTION': {
+    bg: 'bg-[#DEEBFF] hover:bg-[#B3D4FF]',
+    text: 'text-[#0747A6]',
+    border: 'border-transparent',
+    label: 'READY FOR PRODUCTION',
+    icon: <CheckCircle2 className="w-3 h-3 text-[#0747A6]" />,
+  },
+  'IN PRODUCTION': {
+    bg: 'bg-[#E3FCEF] hover:bg-[#ABF5D1]',
+    text: 'text-[#006644]',
+    border: 'border-transparent',
+    label: 'IN PRODUCTION',
     icon: <CheckCircle2 className="w-3 h-3 text-[#006644]" />,
   },
   'NOT WORKING': {
@@ -179,6 +200,8 @@ export const JiraStatusBadge: React.FC<JiraStatusBadgeProps & { availableStatuse
   interactive = true,
   size = 'md',
   availableStatuses,
+  hideProductionBadge = false,
+  wrap = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false)
   const [coords, setCoords] = useState<{
@@ -285,16 +308,18 @@ export const JiraStatusBadge: React.FC<JiraStatusBadgeProps & { availableStatuse
   ]
 
   const statusList = availableStatuses && availableStatuses.length > 0 ? availableStatuses : defaultStatuses
-  const allStatuses = [...new Set([...statusList, ...activeStatuses])]
+  const allStatuses = [...new Set([...statusList, ...activeStatuses])].filter(
+    (st) => !PRODUCTION_STATUSES.includes(st)
+  )
 
   const handleSelectStatus = (st: ScenarioStatus, e: React.MouseEvent) => {
     e.stopPropagation()
     let nextStatuses: ScenarioStatus[]
 
-    if (st === 'TESTED' || st === 'TO DO') {
+    if (st === 'TESTED' || PRODUCTION_STATUSES.includes(st) || st === 'TO DO') {
       nextStatuses = [st]
     } else {
-      const nonDefault = activeStatuses.filter((s) => s !== 'TESTED' && s !== 'TO DO')
+      const nonDefault = activeStatuses.filter((s) => s !== 'TESTED' && !PRODUCTION_STATUSES.includes(s) && s !== 'TO DO')
       if (nonDefault.includes(st)) {
         nextStatuses = nonDefault.filter((s) => s !== st)
         if (nextStatuses.length === 0) {
@@ -308,6 +333,43 @@ export const JiraStatusBadge: React.FC<JiraStatusBadgeProps & { availableStatuse
     onChange(serializeStatuses(nextStatuses))
   }
 
+  const renderRows = (list: ScenarioStatus[]) => (
+    <>
+      {list.map((st) => {
+                const cfg = getStatusBadgeConfig(st)
+                const isChecked = activeStatuses.includes(st)
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={(e) => handleSelectStatus(st, e)}
+                    className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-left transition hover:bg-slate-50 cursor-pointer ${
+                      isChecked ? 'bg-blue-50/40' : ''
+                    }`}
+                  >
+                    {/* Clean Checkbox */}
+                    <div
+                      className={`w-4 h-4 rounded flex items-center justify-center border transition shrink-0 ${
+                        isChecked
+                          ? 'bg-[#0052CC] border-[#0052CC] text-white shadow-2xs'
+                          : 'border-slate-300 bg-white hover:border-slate-400'
+                      }`}
+                    >
+                      {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                    </div>
+
+                    {/* Status Badge Tag */}
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${cfg.bg} ${cfg.text}`}
+                    >
+                      {cfg.label}
+                    </span>
+                  </button>
+                )
+              })}
+    </>
+  )
+
   return (
     <div className="inline-block text-left max-w-full">
       {/* Trigger Button showing active badge(s) */}
@@ -315,11 +377,20 @@ export const JiraStatusBadge: React.FC<JiraStatusBadgeProps & { availableStatuse
         ref={triggerRef}
         type="button"
         onClick={handleToggle}
-        className="inline-flex items-center gap-1 p-0.5 rounded hover:bg-slate-100/80 transition cursor-pointer max-w-full overflow-hidden"
+        className={`inline-flex items-center gap-1 p-0.5 rounded hover:bg-slate-100/80 transition cursor-pointer max-w-full ${wrap ? 'text-left' : 'overflow-hidden'}`}
         title={activeStatuses.join(', ')}
       >
-        <div className="inline-flex items-center gap-1 min-w-0 max-w-[calc(100%-14px)] overflow-hidden">
-          {activeStatuses.map((st) => {
+        <div
+          className={`inline-flex gap-1 min-w-0 max-w-[calc(100%-14px)] ${
+            wrap ? 'flex-wrap items-center' : 'items-center overflow-hidden'
+          }`}
+        >
+          {hideProductionBadge && activeStatuses.every((st) => PRODUCTION_STATUSES.includes(st)) && (
+            <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-400">Status</span>
+          )}
+          {activeStatuses
+            .filter((st) => !(hideProductionBadge && PRODUCTION_STATUSES.includes(st)))
+            .map((st) => {
             const cfg = getStatusBadgeConfig(st)
             return (
               <span
@@ -389,38 +460,11 @@ export const JiraStatusBadge: React.FC<JiraStatusBadgeProps & { availableStatuse
 
             {/* Checklist items */}
             <div className="py-1 flex-1 overflow-y-auto divide-y divide-slate-50 overscroll-contain">
-              {allStatuses.map((st) => {
-                const cfg = getStatusBadgeConfig(st)
-                const isChecked = activeStatuses.includes(st)
-                return (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={(e) => handleSelectStatus(st, e)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-left transition hover:bg-slate-50 cursor-pointer ${
-                      isChecked ? 'bg-blue-50/40' : ''
-                    }`}
-                  >
-                    {/* Clean Checkbox */}
-                    <div
-                      className={`w-4 h-4 rounded flex items-center justify-center border transition shrink-0 ${
-                        isChecked
-                          ? 'bg-[#0052CC] border-[#0052CC] text-white shadow-2xs'
-                          : 'border-slate-300 bg-white hover:border-slate-400'
-                      }`}
-                    >
-                      {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                    </div>
-
-                    {/* Status Badge Tag */}
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${cfg.bg} ${cfg.text}`}
-                    >
-                      {cfg.label}
-                    </span>
-                  </button>
-                )
-              })}
+              {renderRows(allStatuses)}
+              <div className="px-3.5 pt-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-t border-slate-100">
+                Production
+              </div>
+              {renderRows(PRODUCTION_STATUSES)}
             </div>
 
             {/* Simple Understated Footer */}

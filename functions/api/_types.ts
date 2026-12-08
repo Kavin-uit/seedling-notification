@@ -273,3 +273,33 @@ export function mapDbRowToProductionNotification(row: ProductionNotificationDbRo
   }
 }
 
+
+export type TestCaseResult = 'NOT_RUN' | 'PASSED' | 'FAILED'
+
+export const TEST_CASE_RESULTS: readonly TestCaseResult[] = ['NOT_RUN', 'PASSED', 'FAILED']
+
+export interface TestCaseDbRow {
+  id: string
+  scenario_id: string
+  category: string
+  title: string
+  position: number
+  result: TestCaseResult
+  executed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export function mapDbRowToTestCase(row: TestCaseDbRow) {
+  return {
+    id: row.id,
+    scenarioId: row.scenario_id,
+    category: row.category,
+    title: row.title,
+    position: row.position,
+    result: row.result,
+    executedAt: row.executed_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}

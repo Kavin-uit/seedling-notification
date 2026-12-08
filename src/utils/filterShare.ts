@@ -10,6 +10,8 @@ export interface FilterShareParams {
 const KNOWN_STATUSES: string[] = [
   'TO DO',
   'TESTED',
+  'READY FOR PRODUCTION',
+  'IN PRODUCTION',
   'NOT WORKING',
   'IN-APP NAVIGATION NOT WORKING',
   'PUSH NOTIFICATION NOT WORKING',

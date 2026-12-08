@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import type { NotificationScenario, ScenarioStatus } from '../../types/notification'
+import { parseStatuses } from '../../types/notification'
 import { JiraStatusBadge } from './JiraStatusBadge'
 import { ConditionTimingBadge } from './ConditionTimingBadge'
 import {
@@ -15,7 +16,9 @@ import {
   Check,
   Loader2,
   Trash2,
+  ClipboardCheck,
 } from 'lucide-react'
+import { TestCasesModal } from './TestCasesModal'
 import { ScenarioAttachmentsSection } from './ScenarioAttachmentsSection'
 
 interface JiraDetailModalProps {
@@ -178,6 +181,7 @@ export const JiraDetailModal: React.FC<JiraDetailModalProps> = ({
   onDeleteScenario,
 }) => {
   const [isSpecsExpanded, setIsSpecsExpanded] = useState<boolean>(false)
+  const [showTestCases, setShowTestCases] = useState<boolean>(false)
   const [isEditingCta, setIsEditingCta] = useState<boolean>(false)
   const [draftCta, setDraftCta] = useState<string>(scenario?.cta || '')
   const [isSavingCta, setIsSavingCta] = useState<boolean>(false)
@@ -191,6 +195,11 @@ export const JiraDetailModal: React.FC<JiraDetailModalProps> = ({
     setDraftCta(scenario?.cta || '')
     setIsEditingCta(false)
   }, [scenario?.id, scenario?.cta])
+
+  // Test cases panel is per notification: close it when moving to another one
+  useEffect(() => {
+    setShowTestCases(false)
+  }, [scenario?.id])
 
   // Auto focus input when editing starts
   useEffect(() => {
@@ -238,21 +247,31 @@ export const JiraDetailModal: React.FC<JiraDetailModalProps> = ({
     }
   }
 
-  // Keyboard navigation & close on Escape
+  // Keyboard navigation & close on Escape.
+  // The listener is attached once per open and reads the latest props from a ref: re-attaching it on
+  // every render (callbacks are new each render) lets a re-render during a key press drop that key.
+  const keyStateRef = useRef({ showTestCases, hasPrev, hasNext, onNavigatePrev, onNavigateNext, onClose })
+  useLayoutEffect(() => {
+    keyStateRef.current = { showTestCases, hasPrev, hasNext, onNavigatePrev, onNavigateNext, onClose }
+  })
+
   useEffect(() => {
     if (!isOpen) return
     const handleKeyDown = (e: KeyboardEvent) => {
+      const state = keyStateRef.current
       if (e.key === 'Escape') {
-        onClose()
-      } else if (e.key === 'ArrowLeft' && hasPrev && onNavigatePrev) {
-        onNavigatePrev()
-      } else if (e.key === 'ArrowRight' && hasNext && onNavigateNext) {
-        onNavigateNext()
+        // Close the Test Cases popup first, the detail modal on the next Escape
+        if (state.showTestCases) setShowTestCases(false)
+        else state.onClose()
+      } else if (e.key === 'ArrowLeft' && state.hasPrev && state.onNavigatePrev) {
+        state.onNavigatePrev()
+      } else if (e.key === 'ArrowRight' && state.hasNext && state.onNavigateNext) {
+        state.onNavigateNext()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, hasPrev, hasNext, onNavigatePrev, onNavigateNext, onClose])
+  }, [isOpen])
 
   // Prevent background scrollbar jump & page jitter when modal opens
   useEffect(() => {
@@ -287,16 +306,34 @@ export const JiraDetailModal: React.FC<JiraDetailModalProps> = ({
         {/* Clean Header: Event Title + Interactive Status & Navigation */}
         <div className="px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-[#EBECF0] bg-white flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 shrink-0">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            {parseStatuses(scenario.status).includes('READY FOR PRODUCTION') && (
+              <span
+                className="shrink-0 w-6 h-6 rounded-full bg-[#DEEBFF] text-[#0747A6] text-xs font-bold flex items-center justify-center select-none"
+                title="Ready for Production"
+              >
+                R
+              </span>
+            )}
+            {parseStatuses(scenario.status).includes('IN PRODUCTION') && (
+              <span
+                className="shrink-0 w-6 h-6 rounded-full bg-[#E3FCEF] text-[#006644] text-xs font-bold flex items-center justify-center select-none"
+                title="In Production"
+              >
+                P
+              </span>
+            )}
             <h1 className="text-sm sm:text-base md:text-lg font-bold text-[#172B4D] tracking-tight truncate max-w-full" title={scenario.governanceEvent}>
               {scenario.governanceEvent}
             </h1>
             {onUpdateStatus && allStatuses && (
-              <div className="shrink-0 flex items-center gap-1.5 flex-wrap">
+              <div className="min-w-0 max-w-full flex items-center gap-1.5 flex-wrap">
                 <JiraStatusBadge
                   status={scenario.status}
                   onChange={onUpdateStatus}
                   availableStatuses={allStatuses}
                   size="sm"
+                  hideProductionBadge
+                  wrap
                 />
               </div>
             )}
@@ -316,6 +353,19 @@ export const JiraDetailModal: React.FC<JiraDetailModalProps> = ({
                 <span>Rule Book</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setShowTestCases((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-[3px] transition-colors shadow-2xs cursor-pointer mr-1 ${
+                showTestCases
+                  ? 'text-white bg-[#0052CC] border-[#0052CC]'
+                  : 'text-[#0052CC] bg-[#F4F5F7] hover:bg-[#EBECF0] border-[#DFE1E6]'
+              }`}
+              title="Show test case scenarios for this notification"
+            >
+              <ClipboardCheck className="w-3.5 h-3.5" />
+              <span>Test Cases</span>
+            </button>
             {onDeleteScenario && (
               <button
                 type="button"
@@ -759,6 +809,9 @@ export const JiraDetailModal: React.FC<JiraDetailModalProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Test Cases Modal */}
+      {showTestCases && <TestCasesModal scenario={scenario} onClose={() => setShowTestCases(false)} />}
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (

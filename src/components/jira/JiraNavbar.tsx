@@ -10,7 +10,8 @@ import {
   Plus,
   Table2,
   BookOpen,
-  Rocket,
+  CircleCheck,
+  PackageCheck,
   EyeOff,
 } from 'lucide-react'
 import type { SheetVerificationSummary } from '../../services/sheetVerificationService'
@@ -18,7 +19,7 @@ import { buildFilterShareUrl, copyShareUrlToClipboard } from '../../utils/filter
 import { parseSelectedEngines } from '../../utils/scenarioFilters'
 
 export type EngineCategoryFilter = 'ALL' | string
-export type ActiveDashboardView = 'scenarios' | 'rulebook' | 'production'
+export type ActiveDashboardView = 'scenarios' | 'ready' | 'rulebook' | 'production'
 
 export interface EngineMenuItem {
   name: string
@@ -44,6 +45,7 @@ interface JiraNavbarProps {
   hiddenCount?: number
   ruleBookCount?: number
   productionCount?: number
+  readyCount?: number
   activeView?: ActiveDashboardView
   onChangeView?: (view: ActiveDashboardView) => void
   verificationSummary?: SheetVerificationSummary | null
@@ -72,6 +74,7 @@ export const JiraNavbar: React.FC<JiraNavbarProps> = ({
   hiddenCount = 0,
   ruleBookCount = 440,
   productionCount = 0,
+  readyCount = 0,
   activeView = 'scenarios',
   onChangeView,
   verificationSummary,
@@ -272,7 +275,7 @@ export const JiraNavbar: React.FC<JiraNavbarProps> = ({
             alt="Seedling"
             className="w-6 h-6 object-contain filter brightness-0 invert shrink-0"
           />
-          <span className="font-extrabold text-sm tracking-tight text-white hidden xs:inline sm:inline">
+          <span className="font-extrabold text-sm tracking-tight text-white hidden 2xl:inline">
             Seedling
           </span>
         </button>
@@ -299,6 +302,30 @@ export const JiraNavbar: React.FC<JiraNavbarProps> = ({
               }`}
             >
               {totalRows}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeView?.('ready')}
+            className={`cursor-pointer h-7.5 px-2 sm:px-2.5 rounded-[3px] text-xs font-semibold flex items-center gap-1.5 transition select-none ${
+              activeView === 'ready'
+                ? 'bg-white text-[#0747A6] shadow-xs'
+                : 'text-white/80 hover:text-white hover:bg-white/10'
+            }`}
+            title="Scenarios marked Ready for Production"
+          >
+            <PackageCheck className="w-3.5 h-3.5" />
+            <span className="hidden md:inline 2xl:hidden">Ready</span>
+            <span className="hidden 2xl:inline">Ready for Production</span>
+            <span
+              className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                activeView === 'ready'
+                  ? 'bg-[#DEEBFF] text-[#0747A6]'
+                  : 'bg-white/20 text-white'
+              }`}
+            >
+              {readyCount}
             </span>
           </button>
 
@@ -333,10 +360,10 @@ export const JiraNavbar: React.FC<JiraNavbarProps> = ({
                 ? 'bg-white text-[#0747A6] shadow-xs'
                 : 'text-white/80 hover:text-white hover:bg-white/10'
             }`}
-            title="Production Ready Notifications"
+            title="In Production Notifications"
           >
-            <Rocket className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Production Ready</span>
+            <CircleCheck className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">In Production</span>
             <span
               className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                 activeView === 'production'
@@ -583,9 +610,9 @@ export const JiraNavbar: React.FC<JiraNavbarProps> = ({
       </div>
 
       {/* Center Section: Jira-Sized Search Bar & "+ Create" Button */}
-      <div className="flex items-center gap-2 flex-1 max-w-xl md:max-w-2xl min-w-0 mx-1 sm:mx-3">
+      <div className="flex items-center gap-2 flex-1 max-w-xl md:max-w-2xl min-w-[240px] mx-1 sm:mx-3">
         {/* Search with Clear 'X' button */}
-        <div className="relative flex items-center flex-1 min-w-0">
+        <div className="relative flex items-center flex-1 min-w-[170px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-2.5 pointer-events-none shrink-0" />
           <input
             type="text"
@@ -599,7 +626,7 @@ export const JiraNavbar: React.FC<JiraNavbarProps> = ({
                 onSearchChange('')
               }
             }}
-            placeholder="Search globally across all engines..."
+            placeholder="Search notifications..."
             title="Search globally across all engines, events, triggers, and notification text"
             className="w-full h-8.5 bg-white text-slate-900 placeholder:text-slate-400 text-xs sm:text-[13px] rounded-[4px] pl-8.5 pr-8 transition outline-none border border-transparent focus:border-[#4C9AFF] focus:ring-2 focus:ring-white/80 shadow-xs"
           />

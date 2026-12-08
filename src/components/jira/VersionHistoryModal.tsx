@@ -17,6 +17,8 @@ const statusLozenges: Record<
 > = {
   'TO DO': { bg: 'bg-[#DFE1E6]', text: 'text-[#42526E]', label: 'TO DO' },
   'TESTED': { bg: 'bg-[#E3FCEF]', text: 'text-[#006644]', label: 'TESTED' },
+  'READY FOR PRODUCTION': { bg: 'bg-[#DEEBFF]', text: 'text-[#0747A6]', label: 'READY FOR PRODUCTION' },
+  'IN PRODUCTION': { bg: 'bg-[#E3FCEF]', text: 'text-[#006644]', label: 'IN PRODUCTION' },
   'NOT WORKING': { bg: 'bg-[#FFEBE6]', text: 'text-[#BF2600]', label: 'NOT WORKING' },
   'IN-APP NAVIGATION NOT WORKING': { bg: 'bg-[#FFF0B3]', text: 'text-[#172B4D]', label: 'IN-APP NAVIGATION NOT WORKING' },
   'NAVIGATION NOT WORKING': { bg: 'bg-[#FFF0B3]', text: 'text-[#172B4D]', label: 'IN-APP NAVIGATION NOT WORKING' },

@@ -1,6 +1,8 @@
 export type ScenarioStatus =
   | 'TO DO'
   | 'TESTED'
+  | 'READY FOR PRODUCTION'
+  | 'IN PRODUCTION'
   | 'NOT WORKING'
   | 'IN-APP NAVIGATION NOT WORKING'
   | 'NAVIGATION NOT WORKING'

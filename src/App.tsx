@@ -8,7 +8,7 @@ import { ProductionReadyTable } from './components/jira/ProductionReadyTable'
 import { ExcelImportModal } from './components/jira/ExcelImportModal'
 import { JiraCreateModal } from './components/jira/JiraCreateModal'
 import { exportScenariosToExcel, exportRulesToExcel } from './utils/excel'
-import { filterScenarios, parseSelectedEngines, isScenarioHidden } from './utils/scenarioFilters'
+import { filterScenarios, parseSelectedEngines, isScenarioHidden, isScenarioReadyForProduction } from './utils/scenarioFilters'
 import { ALL_NOTIFICATION_RULES } from './data/notificationRules'
 import { scenariosApi } from './api/scenariosApi'
 import { productionApi } from './api/productionApi'
@@ -90,6 +90,7 @@ function NotificationApp() {
       const v = params.get('view')
       if (v === 'rulebook') return 'rulebook'
       if (v === 'production') return 'production'
+      if (v === 'ready') return 'ready'
       const saved = localStorage.getItem(FILTERS_STORAGE_KEY)
       if (saved) {
         const parsed = JSON.parse(saved)
@@ -134,6 +135,8 @@ function NotificationApp() {
         url.searchParams.set('view', 'rulebook')
       } else if (activeView === 'production') {
         url.searchParams.set('view', 'production')
+      } else if (activeView === 'ready') {
+        url.searchParams.set('view', 'ready')
       } else {
         url.searchParams.delete('view')
       }
@@ -181,7 +184,7 @@ function NotificationApp() {
       try {
         const params = new URLSearchParams(window.location.search)
         const v = params.get('view')
-        setActiveView(v === 'rulebook' ? 'rulebook' : v === 'production' ? 'production' : 'scenarios')
+        setActiveView(v === 'rulebook' ? 'rulebook' : v === 'production' ? 'production' : v === 'ready' ? 'ready' : 'scenarios')
       } catch {}
     }
     window.addEventListener('popstate', handlePopState)
@@ -324,10 +327,22 @@ function NotificationApp() {
     })
   }, [dbEngines, scenarios, productionNotifications])
 
+  // Scenarios marked READY FOR PRODUCTION live in their own tab, not in the main Scenarios tab
+  const readyScenarios = useMemo(
+    () => scenarios.filter((s) => isScenarioReadyForProduction(s) && !isScenarioHidden(s)),
+    [scenarios]
+  )
+  const scenariosTabPool = useMemo(
+    () => scenarios.filter((s) => !isScenarioReadyForProduction(s)),
+    [scenarios]
+  )
+  // Pool shown in the table for the current view
+  const tablePool = activeView === 'ready' ? readyScenarios : scenariosTabPool
+
   // Count hidden scenarios
   const hiddenCount = useMemo(() => {
-    return scenarios.filter(isScenarioHidden).length
-  }, [scenarios])
+    return scenariosTabPool.filter(isScenarioHidden).length
+  }, [scenariosTabPool])
 
   // Count per engine category dynamically (excluding HIDE scenarios)
   const engineCounts = useMemo(() => {
@@ -335,13 +350,13 @@ function NotificationApp() {
     dynamicEngines.forEach((e) => {
       counts[e] = 0
     })
-    scenarios.forEach((s) => {
+    tablePool.forEach((s) => {
       if (isScenarioHidden(s)) return
       const cat = (s.engineCategory || 'Governance').trim()
       counts[cat] = (counts[cat] || 0) + 1
     })
     return counts
-  }, [dynamicEngines, scenarios])
+  }, [dynamicEngines, tablePool])
 
   // Formatted list for JiraNavbar
   const navbarEngines = useMemo<EngineMenuItem[]>(() => {
@@ -455,7 +470,12 @@ function NotificationApp() {
     scenariosApi.updateScenario(recorded).catch((err) => {
       console.error('Failed to persist status change:', err)
     })
-    if (newStatus === 'HIDE') {
+    const isProdStage = (st: string) => st === 'READY FOR PRODUCTION' || st === 'IN PRODUCTION'
+    if (isProdStage(newStatus)) {
+      showToast(`"${target.governanceEvent || target.key}" moved to Ready for Production`)
+    } else if (isProdStage(target.status)) {
+      showToast(`"${target.governanceEvent || target.key}" moved back to Scenarios`)
+    } else if (newStatus === 'HIDE') {
       showToast(`"${target.governanceEvent || target.key}" moved to Hidden Notifications`)
     } else if (target.status === 'HIDE') {
       showToast(`"${target.governanceEvent || target.key}" restored to ${target.engineCategory} Engine`)
@@ -567,12 +587,12 @@ function NotificationApp() {
 
   // Filter scenarios for export and metrics according to active engine filter, status filter, and global search
   const exportTargetScenarios = useMemo(() => {
-    return filterScenarios(scenarios, {
+    return filterScenarios(tablePool, {
       selectedEngine,
       statusFilter,
       searchQuery,
     })
-  }, [scenarios, selectedEngine, statusFilter, searchQuery])
+  }, [tablePool, selectedEngine, statusFilter, searchQuery])
 
   // Filtered rules for Master Rule Book
   const exportTargetRules = useMemo(() => {
@@ -687,7 +707,8 @@ function NotificationApp() {
         engineCounts={engineCounts}
         govCount={engineCounts['Governance'] || 0}
         contribCount={engineCounts['Contribution'] || 0}
-        totalRows={scenarios.length - hiddenCount}
+        totalRows={scenariosTabPool.length - hiddenCount}
+        readyCount={readyScenarios.length}
         hiddenCount={hiddenCount}
         ruleBookCount={ALL_NOTIFICATION_RULES.length}
         productionCount={productionNotifications.length}
@@ -734,7 +755,7 @@ function NotificationApp() {
           />
         ) : (
           <JiraTable
-            scenarios={scenarios}
+            scenarios={tablePool}
             onUpdateScenario={handleUpdateScenario}
             onRollbackScenario={handleRollbackScenario}
             onBatchUpdateScenarios={handleBatchUpdateScenarios}

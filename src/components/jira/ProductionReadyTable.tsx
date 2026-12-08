@@ -338,7 +338,7 @@ export const ProductionReadyTable: React.FC<ProductionReadyTableProps> = ({
       <div className="bg-[#FAFBFC] border-b border-[#DFE1E6] px-4 py-3 shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-bold text-[#172B4D] tracking-tight flex items-center gap-1.5">
-            Production Ready Notifications
+            In Production Notifications
             {/* ⓘ Activity Log button — intentionally plain, like a hand-made sheet control */}
             <button
               type="button"
