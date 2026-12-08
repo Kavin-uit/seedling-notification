@@ -7,7 +7,7 @@ import {
   type TestCaseResult,
 } from '../../types/testCase'
 import { useTestCases } from '../../hooks/useTestCases'
-import { ClipboardCheck, X, Plus, Loader2 } from 'lucide-react'
+import { ClipboardCheck, X, Plus, Loader2, Pencil, Trash2, Check } from 'lucide-react'
 
 type EditableField = 'category' | 'title'
 
@@ -180,11 +180,11 @@ export const TestCasesModal: React.FC<TestCasesModalProps> = ({ scenario, onClos
           ) : (
             <div
               className="grid min-w-[640px] font-sans border-l border-t border-[#D0D7DE]"
-              style={{ gridTemplateColumns: '44px 150px minmax(280px,1fr) 120px' }}
+              style={{ gridTemplateColumns: '44px 150px minmax(280px,1fr) 120px 76px' }}
             >
               {/* Column letters */}
               <div className={`${GRID} bg-[#F1F3F4] h-[22px]`} />
-              {[0, 1, 2].map((i) => (
+              {[0, 1, 2, 3].map((i) => (
                 <div
                   key={i}
                   className={`${GRID} bg-[#F1F3F4] h-[22px] flex items-center justify-center text-[11px] text-[#5F6368]`}
@@ -195,7 +195,7 @@ export const TestCasesModal: React.FC<TestCasesModalProps> = ({ scenario, onClos
 
               {/* Header row */}
               <div className={`${GRID} bg-[#F1F3F4] flex items-center justify-center text-[11px] text-[#5F6368]`}>1</div>
-              {['Category', 'Test Scenario', 'Status'].map((title) => (
+              {['Category', 'Test Scenario', 'Status', 'Actions'].map((title) => (
                 <div
                   key={title}
                   className={`${GRID} ${HEADER_GREEN} px-1.5 py-1 text-[13px] font-bold text-white flex items-center justify-center`}
@@ -210,21 +210,12 @@ export const TestCasesModal: React.FC<TestCasesModalProps> = ({ scenario, onClos
                 return (
                   <React.Fragment key={row.id}>
                     <div
-                      className={`${GRID} group relative flex items-center justify-center text-[11px] ${
+                      className={`${GRID} flex items-center justify-center text-[11px] ${
                         isSelected ? 'bg-[#D3E3FD] text-[#1F2328] font-semibold' : 'bg-[#F1F3F4] text-[#5F6368]'
                       }`}
                       onClick={() => setSelectedId(row.id)}
                     >
-                      <span className="group-hover:hidden">{index + 2}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(row)}
-                        className="hidden group-hover:block text-[#9C0006] hover:bg-[#FFC7CE] rounded px-1 cursor-pointer"
-                        title="Delete this row"
-                        aria-label={`Delete row ${index + 2}`}
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
+                      {index + 2}
                     </div>
                     {renderTextCell(row, 'category')}
                     {renderTextCell(row, 'title')}
@@ -242,6 +233,58 @@ export const TestCasesModal: React.FC<TestCasesModalProps> = ({ scenario, onClos
                           </option>
                         ))}
                       </select>
+                    </div>
+                    <div className={`${GRID} flex items-center justify-center gap-0.5 bg-white`}>
+                      {editing?.id === row.id ? (
+                        <>
+                          {/* onMouseDown + preventDefault: act before the cell input loses focus */}
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault()
+                              commitEdit()
+                            }}
+                            className="p-1 rounded text-[#1E7B34] hover:bg-[#C6EFCE] cursor-pointer"
+                            title="Save (Enter)"
+                            aria-label={`Save row ${index + 2}`}
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault()
+                              cancelEdit()
+                            }}
+                            className="p-1 rounded text-[#5F6368] hover:bg-[#F1F3F4] cursor-pointer"
+                            title="Cancel (Esc)"
+                            aria-label={`Cancel editing row ${index + 2}`}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => startEdit(row.id, 'title', row.title)}
+                            className="p-1 rounded text-[#5F6368] hover:text-[#0052CC] hover:bg-[#D3E3FD] cursor-pointer"
+                            title="Edit"
+                            aria-label={`Edit row ${index + 2}`}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(row)}
+                            className="p-1 rounded text-[#5F6368] hover:text-[#9C0006] hover:bg-[#FFC7CE] cursor-pointer"
+                            title="Delete"
+                            aria-label={`Delete row ${index + 2}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </React.Fragment>
                 )
@@ -279,6 +322,7 @@ export const TestCasesModal: React.FC<TestCasesModalProps> = ({ scenario, onClos
                   </div>
                 )}
               </div>
+              <div className={`${GRID} bg-white`} />
               <div className={`${GRID} bg-white`} />
             </div>
           )}
