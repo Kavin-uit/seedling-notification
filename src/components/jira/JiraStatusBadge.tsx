@@ -312,25 +312,28 @@ export const JiraStatusBadge: React.FC<JiraStatusBadgeProps & { availableStatuse
     (st) => !PRODUCTION_STATUSES.includes(st)
   )
 
+  // The production stage (Production section) is chosen independently of the QA status:
+  // a notification can be e.g. TESTED and READY FOR PRODUCTION at the same time.
   const handleSelectStatus = (st: ScenarioStatus, e: React.MouseEvent) => {
     e.stopPropagation()
-    let nextStatuses: ScenarioStatus[]
+    const qaStatuses = activeStatuses.filter((s) => !PRODUCTION_STATUSES.includes(s))
+    const productionStatus = activeStatuses.find((s) => PRODUCTION_STATUSES.includes(s))
 
-    if (st === 'TESTED' || PRODUCTION_STATUSES.includes(st) || st === 'TO DO') {
-      nextStatuses = [st]
+    let nextQa = qaStatuses
+    let nextProduction = productionStatus
+
+    if (PRODUCTION_STATUSES.includes(st)) {
+      // Only one production stage at a time; clicking the selected one clears it
+      nextProduction = productionStatus === st ? undefined : st
+    } else if (st === 'TESTED' || st === 'TO DO') {
+      nextQa = [st]
     } else {
-      const nonDefault = activeStatuses.filter((s) => s !== 'TESTED' && !PRODUCTION_STATUSES.includes(s) && s !== 'TO DO')
-      if (nonDefault.includes(st)) {
-        nextStatuses = nonDefault.filter((s) => s !== st)
-        if (nextStatuses.length === 0) {
-          nextStatuses = ['TO DO']
-        }
-      } else {
-        nextStatuses = [...nonDefault, st]
-      }
+      const nonDefault = qaStatuses.filter((s) => s !== 'TESTED' && s !== 'TO DO')
+      nextQa = nonDefault.includes(st) ? nonDefault.filter((s) => s !== st) : [...nonDefault, st]
     }
 
-    onChange(serializeStatuses(nextStatuses))
+    if (nextQa.length === 0) nextQa = ['TO DO']
+    onChange(serializeStatuses(nextProduction ? [...nextQa, nextProduction] : nextQa))
   }
 
   const renderRows = (list: ScenarioStatus[]) => (
